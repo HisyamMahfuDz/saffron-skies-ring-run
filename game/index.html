@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Saffron Skies — Ring Run over Port Lumen</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { height: 100%; overflow: hidden; background: #1b2a4a; }
+  body { font-family: "Trebuchet MS", "Segoe UI", Verdana, sans-serif; color: #fff7e8; }
+  #stage { position: fixed; inset: 0; }
+  canvas#sky { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
+
+  .panel {
+    position: absolute; inset: 0; display: flex; flex-direction: column;
+    align-items: center; justify-content: center; text-align: center;
+    padding: 20px; z-index: 5;
+  }
+  .hidden { display: none !important; }
+  .card {
+    background: linear-gradient(160deg, rgba(24,32,64,.88), rgba(64,32,72,.86));
+    border: 2px solid rgba(255,196,86,.75); border-radius: 18px;
+    padding: 26px 34px; max-width: 640px; width: min(92vw, 640px);
+    box-shadow: 0 18px 50px rgba(0,0,0,.45);
+  }
+  h1.logo {
+    font-family: Georgia, "Times New Roman", serif; font-size: clamp(38px, 8vw, 68px);
+    letter-spacing: .04em; line-height: 1.02; color: #ffd98a;
+    text-shadow: 0 3px 0 #b4552d, 0 8px 22px rgba(0,0,0,.5);
+  }
+  .tagline { margin-top: 8px; font-size: clamp(14px, 2.6vw, 19px); color: #ffe9c4; }
+  .brief { margin: 16px auto 4px; font-size: 15px; line-height: 1.5; color: #f3e6cf; max-width: 52ch; }
+  .keys { margin: 14px auto 2px; font-size: 13.5px; line-height: 1.9; color: #d9e6ff; }
+  .keys b {
+    background: rgba(255,255,255,.14); border: 1px solid rgba(255,255,255,.35);
+    border-bottom-width: 3px; border-radius: 6px; padding: 1px 7px; font-weight: 700; color: #fff;
+  }
+  button.big {
+    margin-top: 20px; font: inherit; font-size: 21px; font-weight: 800; letter-spacing: .03em;
+    color: #40260a; background: linear-gradient(180deg, #ffd98a, #f2a541);
+    border: 0; border-radius: 999px; padding: 14px 42px; cursor: pointer;
+    box-shadow: 0 6px 0 #b4552d, 0 12px 26px rgba(0,0,0,.4);
+  }
+  button.big:hover { filter: brightness(1.07); }
+  button.big:active { transform: translateY(4px); box-shadow: 0 2px 0 #b4552d; }
+  .stats { margin: 16px auto 2px; font-size: 17px; line-height: 1.75; color: #ffe9c4; }
+  .grade {
+    font-family: Georgia, serif; font-size: 84px; line-height: 1; color: #ffd98a;
+    text-shadow: 0 4px 0 #b4552d, 0 10px 26px rgba(0,0,0,.5); margin-top: 6px;
+  }
+  h2.screen { font-family: Georgia, serif; font-size: clamp(30px, 6vw, 46px); color: #ffd98a; }
+
+  #touch { position: absolute; inset: auto 0 0 0; z-index: 4; display: none;
+    justify-content: space-between; padding: 0 12px 86px; pointer-events: none; }
+  #touch .cluster { display: flex; gap: 10px; pointer-events: auto; }
+  #touch button {
+    width: 58px; height: 58px; border-radius: 50%; font-size: 22px; font-weight: 800;
+    color: #fff7e8; background: rgba(20,28,56,.55); border: 2px solid rgba(255,217,138,.7);
+    touch-action: none; user-select: none; -webkit-user-select: none;
+  }
+  #touch button:active { background: rgba(242,165,65,.75); }
+  @media (pointer: coarse) { #touch.on { display: flex; } }
+  #cornerbtns { position: absolute; top: 10px; right: 12px; z-index: 6; display: flex; gap: 8px; }
+  @media (max-width: 620px) {
+    #cornerbtns { top: 64px; right: auto; left: 6px; flex-direction: column; align-items: flex-start; gap: 5px; }
+    #cornerbtns button { font-size: 11px; padding: 5px 9px; }
+    .card { padding: 20px 18px; }
+  }
+  #cornerbtns button {
+    font: inherit; font-size: 13px; font-weight: 700; color: #fff7e8; cursor: pointer;
+    background: rgba(20,28,56,.6); border: 1.5px solid rgba(255,217,138,.65);
+    border-radius: 999px; padding: 7px 14px;
+  }
+</style>
+</head>
+<body>
+<div id="stage">
+  <canvas id="sky"></canvas>
+
+  <div id="cornerbtns">
+    <button id="btn-camera" type="button">Camera (C)</button>
+    <button id="btn-sound" type="button">Sound: on</button>
+    <button id="btn-pause" type="button">Pause (P)</button>
+  </div>
+
+  <div id="touch">
+    <div class="cluster">
+      <button data-k="left" type="button" aria-label="Bank left">&#9664;</button>
+      <button data-k="right" type="button" aria-label="Bank right">&#9654;</button>
+    </div>
+    <div class="cluster">
+      <button data-k="down" type="button" aria-label="Nose down">&#9660;</button>
+      <button data-k="up" type="button" aria-label="Nose up">&#9650;</button>
+      <button data-k="boost" type="button" aria-label="Boost">GO</button>
+    </div>
+  </div>
+
+  <div id="screen-title" class="panel">
+    <div class="card">
+      <h1 class="logo">SAFFRON<br>SKIES</h1>
+      <p class="tagline">Ring Run over Port Lumen &mdash; a sunset mail flight</p>
+      <p class="brief">Thread all <b>8 glowing rings</b> in order around the island, scoop
+        golden fuel stars, dodge the festival balloons and the harbour tower, then
+        bring the little mail plane home to the lit runway before dusk runs out.</p>
+      <p class="keys">
+        <b>W</b>/<b>S</b> pitch &nbsp; <b>A</b>/<b>D</b> bank &amp; turn &nbsp;
+        <b>R</b>/<b>F</b> throttle &nbsp; <b>Space</b> boost<br>
+        <b>C</b> cockpit / chase &nbsp; <b>P</b> pause &nbsp; <b>M</b> mute &nbsp;
+        mouse steers too
+      </p>
+      <button id="btn-start" class="big" type="button">Take off &#9992;</button>
+    </div>
+  </div>
+
+  <div id="screen-pause" class="panel hidden">
+    <div class="card">
+      <h2 class="screen">Paused over Port Lumen</h2>
+      <p class="brief">The rings are still glowing out there. Throttle, fuel and the
+        dusk timer are frozen while you catch your breath.</p>
+      <button id="btn-resume" class="big" type="button">Keep flying</button><br>
+      <button id="btn-restart-pause" class="big" type="button">Restart flight</button>
+    </div>
+  </div>
+
+  <div id="screen-end" class="panel hidden">
+    <div class="card">
+      <h2 id="end-title" class="screen">Home before dark</h2>
+      <div id="end-grade" class="grade">S</div>
+      <p id="end-stats" class="stats"></p>
+      <button id="btn-again" class="big" type="button">Fly again &#9992;</button>
+    </div>
+  </div>
+</div>
+
+<script src="src/terrain.js"></script>
+<script src="src/missions.js"></script>
+<script src="src/flight-model.js"></script>
+<script src="src/audio.js"></script>
+<script src="src/hud.js"></script>
+<script src="src/render.js"></script>
+<script src="src/main.js"></script>
+</body>
+</html>
