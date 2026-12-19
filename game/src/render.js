@@ -655,38 +655,62 @@
       { label: 'FUEL', value: Math.round(m.fuel) + '%', frac: m.fuel / 100, color: m.fuel < 22 ? '#ff7d6b' : '#f2a541' },
       { label: 'HULL', value: Math.round(m.integrity) + '%', frac: m.integrity / 100, color: m.integrity < 35 ? '#ff7d6b' : '#c9a7ff' }
     ];
-    var gr = Math.min(w, h) * 0.082;
-    var totalW = gauges.length * gr * 2.24;
-    var startX = w / 2 - totalW / 2 + gr * 1.12;
-    var gy = dashY + h * 0.145;
+    var gr = Math.min(w, h) * 0.08;
+    var spacing = gr * 2.14;
+    var startX = w * 0.455 - spacing * (gauges.length - 1) / 2;
+    var gy = dashY + h * 0.15;
     for (var i = 0; i < gauges.length; i++) {
-      drawGauge(ctx, startX + i * gr * 2.24, gy, gr, gauges[i], p);
+      drawGauge(ctx, startX + i * spacing, gy, gr, gauges[i], p);
     }
-    // Throttle quadrant on the right of the panel.
-    var tx = w * 0.812, ty0 = dashY + h * 0.05, ty1 = h * 0.97;
-    ctx.strokeStyle = 'rgba(255,217,138,0.7)'; ctx.lineWidth = 3;
+    // Throttle quadrant: its own slot clear of the last dial.
+    var tx = w * 0.872, ty0 = dashY + h * 0.115, ty1 = h * 0.905;
+    ctx.fillStyle = 'rgba(10,8,20,0.55)';
+    ctx.beginPath();
+    ctx.roundRect(tx - gr * 0.42, ty0 - gr * 0.55, gr * 0.84, (ty1 - ty0) + gr * 1.1, gr * 0.3);
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(255,196,86,0.5)'; ctx.lineWidth = 1.5; ctx.stroke();
+    ctx.strokeStyle = 'rgba(255,217,138,0.75)'; ctx.lineWidth = 3;
     ctx.beginPath(); ctx.moveTo(tx, ty0); ctx.lineTo(tx, ty1); ctx.stroke();
-    var knobY = ty1 - (ty1 - ty0) * p.throttle;
-    ctx.beginPath(); ctx.arc(tx, knobY, gr * 0.34, 0, Math.PI * 2);
+    for (var tick = 0; tick <= 4; tick++) {
+      var tickY = ty1 - (ty1 - ty0) * tick / 4;
+      ctx.beginPath();
+      ctx.moveTo(tx - gr * 0.22, tickY); ctx.lineTo(tx + gr * 0.22, tickY);
+      ctx.strokeStyle = 'rgba(255,233,196,0.45)'; ctx.lineWidth = 1.5; ctx.stroke();
+    }
+    var knobY = ty1 - (ty1 - ty0) * clamp(p.throttle, 0, 1);
+    ctx.beginPath(); ctx.arc(tx, knobY, gr * 0.3, 0, Math.PI * 2);
     ctx.fillStyle = '#f2a541'; ctx.fill();
-    ctx.strokeStyle = '#7a3a1a'; ctx.stroke();
+    ctx.strokeStyle = '#7a3a1a'; ctx.lineWidth = 2; ctx.stroke();
     ctx.fillStyle = '#ffe9c4';
-    ctx.font = '700 ' + Math.round(gr * 0.42) + 'px "Trebuchet MS", sans-serif';
+    ctx.font = '800 ' + Math.round(gr * 0.36) + 'px "Trebuchet MS", sans-serif';
     ctx.textAlign = 'center';
-    ctx.fillText('THR', tx, ty0 - gr * 0.35);
-    // Warning lamps.
+    ctx.fillText('THR', tx, ty0 - gr * 0.78);
+    ctx.fillText(Math.round(p.throttle * 100) + '%', tx, ty1 + gr * 0.72);
+    // Annunciator chips: labelled pills on the dash brow, lit when active.
     var lamps = [
-      { t: 'FUEL', on: m.fuel < 22 }, { t: 'STALL', on: p.speed < 48 },
-      { t: 'GEAR', on: g.mission.ringIndex >= SS.RINGS.length }
+      { t: 'LOW FUEL', on: m.fuel < 22, color: '#ff5a4e' },
+      { t: 'STALL', on: p.speed < 48, color: '#ff5a4e' },
+      { t: 'GEAR', on: g.mission.ringIndex >= SS.RINGS.length, color: '#7dff9a' }
     ];
+    var chipW = gr * 2.3, chipH = gr * 0.52;
+    var chipY = dashY + h * 0.012;
     for (var li = 0; li < lamps.length; li++) {
-      var lx = w * 0.335 + li * gr * 1.7, ly = dashY - h * 0.012;
-      ctx.beginPath(); ctx.arc(lx, ly, gr * 0.3, 0, Math.PI * 2);
-      ctx.fillStyle = lamps[li].on && (g.time % 0.8 < 0.55) ? '#ff5a4e' : 'rgba(255,255,255,0.16)';
+      var chipX = w * 0.455 - chipW * 1.62 + li * chipW * 1.08;
+      var lit = lamps[li].on && (lamps[li].color === '#7dff9a' || g.time % 0.8 < 0.55);
+      ctx.beginPath();
+      ctx.roundRect(chipX, chipY, chipW, chipH, chipH / 2);
+      ctx.fillStyle = lit ? lamps[li].color : 'rgba(12,10,24,0.62)';
       ctx.fill();
-      ctx.fillStyle = '#ffe9c4';
-      ctx.font = '700 ' + Math.round(gr * 0.36) + 'px "Trebuchet MS", sans-serif';
-      ctx.fillText(lamps[li].t, lx, ly + gr * 0.62);
+      ctx.strokeStyle = lit ? 'rgba(255,255,255,0.85)' : 'rgba(255,196,86,0.45)';
+      ctx.lineWidth = 1.5; ctx.stroke();
+      ctx.beginPath();
+      ctx.arc(chipX + chipH * 0.52, chipY + chipH / 2, chipH * 0.2, 0, Math.PI * 2);
+      ctx.fillStyle = lit ? '#241a10' : 'rgba(255,233,196,0.35)';
+      ctx.fill();
+      ctx.fillStyle = lit ? '#241a10' : 'rgba(255,233,196,0.72)';
+      ctx.font = '800 ' + Math.round(gr * 0.3) + 'px "Trebuchet MS", sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText(lamps[li].t, chipX + chipW / 2 + chipH * 0.3, chipY + chipH * 0.68);
     }
   }
 

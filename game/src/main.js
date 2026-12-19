@@ -77,6 +77,7 @@
     var m = g.mission;
     var title = document.getElementById('end-title');
     var gradeEl = document.getElementById('end-grade');
+    var scoreEl = document.getElementById('end-score');
     var stats = document.getElementById('end-stats');
     if (won) {
       var judged = SS.gradeFor(g);
@@ -84,10 +85,10 @@
       title.textContent = m.smoothLanding ? 'A silk-smooth homecoming' : 'Home before dark';
       gradeEl.textContent = judged.grade;
       gradeEl.style.display = '';
+      scoreEl.textContent = judged.total.toLocaleString('en-US');
       var t = Math.max(0, Math.ceil(m.timeLeft));
       stats.innerHTML =
-        'Final score <b>' + judged.total.toLocaleString('en-US') + '</b> · rings 8/8 · ' +
-        'best combo ×' + Math.max(1, m.bestCombo) + '<br>' +
+        'Rings 8/8 · best combo ×' + Math.max(1, m.bestCombo) + '<br>' +
         'Fuel stars ' + m.stars + '/10 · fuel left ' + Math.round(m.fuel) + '% · hull ' +
         Math.round(m.integrity) + '%<br>' +
         'Dusk to spare ' + Math.floor(t / 60) + ':' + ('0' + (t % 60)).slice(-2) +
@@ -97,8 +98,9 @@
     } else {
       title.textContent = reason;
       gradeEl.style.display = 'none';
+      scoreEl.textContent = m.score.toLocaleString('en-US');
       stats.innerHTML =
-        'Score <b>' + m.score.toLocaleString('en-US') + '</b> · rings ' + m.ringIndex +
+        'Rings ' + m.ringIndex +
         '/8 · fuel stars ' + m.stars + '/10<br>' +
         'Best combo ×' + Math.max(1, m.bestCombo) + ' · hull ' + Math.round(m.integrity) +
         '% · fuel ' + Math.round(m.fuel) + '%<br>' +
@@ -361,7 +363,29 @@
       g.plane.heading = 0.5; g.plane.pitch = -0.02; g.plane.roll = 0.28;
       g.plane.speed = 84; g.plane.throttle = 0.7;
       g.cam.heading = 0.5; g.cam.pitch = -0.07; g.cam.roll = 0.12;
-    } else if (name === 'play' || name === 'cockpit') {
+    } else if (name === 'cockpit') {
+      // Final approach, a different beat from the cover: every ring banked,
+      // gear lamp lit, throttle eased back, lit strip filling the glass.
+      resetFlight();
+      g.state = 'play';
+      g.cam.mode = 'cockpit';
+      document.getElementById('btn-camera').textContent = 'Cockpit (C)';
+      g.mission.ringIndex = 7;
+      g.mission.score = 16950;
+      g.mission.combo = 5; g.mission.comboTimer = 12; g.mission.bestCombo = 5;
+      g.mission.stars = 6;
+      g.mission.fuel = 34; g.mission.integrity = 88;
+      g.mission.timeLeft = 74;
+      g.plane.x = 18; g.plane.z = -1430; g.plane.y = 178;
+      g.plane.heading = 0.03; g.plane.pitch = -0.04; g.plane.roll = 0.05;
+      g.plane.speed = 71; g.plane.throttle = 0.58; g.plane.boost = 0;
+      g.plane.vy = -2.4;
+      g.banner = 'Final ring ahead — then the lit runway!';
+      g.bannerTimer = 4;
+      g.cam.heading = g.plane.heading;
+      g.cam.pitch = g.plane.pitch;
+      g.cam.roll = g.plane.roll;
+    } else if (name === 'play') {
       resetFlight();
       g.state = 'play';
       // Mid-circuit: two rings banked, combo alive, diving toward the
@@ -378,11 +402,8 @@
       g.plane.speed = 96; g.plane.throttle = 0.78; g.plane.boost = 0.55;
       g.plane.vy = -4;
       g.input.roll = -0.5; g.input.pitch = 0.2;
-      g.banner = ''; g.bannerTimer = 0;
-      if (name === 'cockpit') {
-        g.cam.mode = 'cockpit';
-        document.getElementById('btn-camera').textContent = 'Cockpit (C)';
-      }
+      g.banner = 'Ring 1 threaded — combo alive!';
+      g.bannerTimer = 3;
       g.cam.heading = g.plane.heading;
       g.cam.pitch = g.cam.mode === 'cockpit' ? g.plane.pitch : g.plane.pitch * 0.72 - 0.055;
       g.cam.roll = g.cam.mode === 'cockpit' ? g.plane.roll : g.plane.roll * 0.42;
